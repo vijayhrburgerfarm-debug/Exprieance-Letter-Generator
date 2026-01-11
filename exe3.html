@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Experience Letter Generator</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+body{
+    font-family: Calibri, Arial;
+    background:#f4f6f9;
+    padding:20px;
+}
+.container{
+    max-width:1000px;
+    background:#fff;
+    padding:30px;
+    margin:auto;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+h2{
+    text-align:center;
+    color:#004a99;
+}
+button{
+    background:#004a99;
+    color:#fff;
+    padding:8px 14px;
+    border:none;
+    cursor:pointer;
+    margin-right:10px;
+}
+button:hover{background:#003366;}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+table,th,td{border:1px solid #ccc;}
+th,td{
+    padding:6px;
+    font-size:13px;
+    text-align:center;
+}
+.letter{
+    margin-top:30px;
+    line-height:1.6;
+}
+.footer{margin-top:50px;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Experience Letter Generator Dashboard</h2>
+
+<button onclick="downloadTemplate()">Download Excel Template</button>
+<input type="file" accept=".xlsx" onchange="loadExcel(event)">
+<button onclick="downloadWord()">Download Word</button>
+
+<div id="preview"></div>
+
+<!-- LETTER CONTENT -->
+<div id="letter" class="letter" contenteditable="true">
+
+<table width="100%" style="font-weight:bold;">
+<tr>
+<td align="left">Ref: <span id="refNo"></span></td>
+<td align="right">Dated: <span id="date"></span></td>
+</tr>
+</table>
+
+<br>
+<strong>TO WHOMSOEVER IT MAY CONCERN</strong>
+<br><br>
+
+<p id="para1"></p>
+
+<p>
+During <span id="hisHer1"></span> tenure with our organization,
+<span id="heShe1"></span> consistently demonstrated excellent professional conduct,
+strong leadership skills, and in-depth HR expertise.
+<span id="heShe2"></span> contributed significantly to various HR functions including
+recruitment, employee engagement, HR policy execution, compliance, performance
+management, and overall HR operations.
+</p>
+
+<p>
+We value <span id="hisHer2"></span> contributions to the organization and found
+<span id="hisHer3"></span> performance to be satisfactory throughout
+<span id="hisHer4"></span> service period.
+</p>
+
+<p>
+We wish <strong><span id="empName2"></span></strong> every success in
+<span id="hisHer5"></span> future professional endeavours.
+</p>
+
+<div class="footer">
+<p><strong>For - <span id="company2"></span></strong></p>
+<br><br>
+<p>
+<strong>Manager - HR</strong><br>
+Human Resources Department
+</p>
+</div>
+
+</div>
+</div>
+
+<script>
+// ---------- Excel Date Fix ----------
+function formatExcelDate(value){
+    if(!value) return "";
+    if(isNaN(value)) return value;
+
+    const excelEpoch = new Date(1899,11,30);
+    const date = new Date(excelEpoch.getTime() + value * 86400000);
+
+    const day = date.getDate();
+    const month = date.toLocaleString('en-IN',{month:'short'});
+    const year = date.getFullYear();
+
+    const suffix =
+        day%10===1 && day!==11 ? "st" :
+        day%10===2 && day!==12 ? "nd" :
+        day%10===3 && day!==13 ? "rd" : "th";
+
+    return `${day}${suffix} ${month} ${year}`;
+}
+
+// ---------- Download Excel Template ----------
+function downloadTemplate(){
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+        ["RefNo","Date","EmployeeName","Gender","Designation","Department","StartDate","EndDate","CompanyName"]
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, "Template");
+    XLSX.writeFile(wb,"Experience_Letter_Template.xlsx");
+}
+
+// ---------- Load Excel ----------
+function loadExcel(event){
+    const file = event.target.files[0];
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data,{type:'array'});
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+
+        previewTable(rows);
+        fillLetter(rows[0]);
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+// ---------- Preview ----------
+function previewTable(rows){
+    let html="<h3>Excel Data Preview</h3><table><tr>";
+    Object.keys(rows[0]).forEach(h=>html+=`<th>${h}</th>`);
+    html+="</tr>";
+    rows.forEach(r=>{
+        html+="<tr>";
+        Object.values(r).forEach(v=>html+=`<td>${v}</td>`);
+        html+="</tr>";
+    });
+    html+="</table>";
+    document.getElementById("preview").innerHTML=html;
+}
+
+// ---------- Fill Letter ----------
+function fillLetter(r){
+    let gender=(r.Gender||"").toLowerCase();
+    let title="Mx.", heShe="They", hisHer="Their";
+
+    if(gender==="male"){title="Mr."; heShe="He"; hisHer="His";}
+    if(gender==="female"){title="Ms."; heShe="She"; hisHer="Her";}
+
+    document.getElementById("refNo").innerText=r.RefNo;
+    document.getElementById("date").innerText=formatExcelDate(r.Date);
+
+    document.getElementById("para1").innerHTML=
+    `This is to certify that <strong>${title} ${r.EmployeeName}</strong> was employed with
+    <strong>${r.CompanyName}</strong> as <strong>${r.Designation}</strong> from
+    <strong>${formatExcelDate(r.StartDate)}</strong> to
+    <strong>${formatExcelDate(r.EndDate)}</strong>.`;
+
+    document.getElementById("empName2").innerText=title+" "+r.EmployeeName;
+    document.getElementById("company2").innerText=r.CompanyName;
+
+    ["hisHer1","hisHer2","hisHer3","hisHer4","hisHer5"].forEach(id=>{
+        document.getElementById(id).innerText=hisHer;
+    });
+    ["heShe1","heShe2"].forEach(id=>{
+        document.getElementById(id).innerText=heShe;
+    });
+}
+
+// ---------- Download Word ----------
+function downloadWord(){
+    const content=document.getElementById("letter").innerHTML;
+    const source=
+    `<html xmlns:o='urn:schemas-microsoft-com:office:office'
+           xmlns:w='urn:schemas-microsoft-com:office:word'
+           xmlns='http://www.w3.org/TR/REC-html40'>
+     <head><meta charset='utf-8'></head>
+     <body>${content}</body></html>`;
+
+    const blob=new Blob(['\ufeff',source],{type:'application/msword'});
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(blob);
+    link.download="Experience_Letter.doc";
+    link.click();
+}
+</script>
+
+</body>
+</html>
